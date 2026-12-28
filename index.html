@@ -2454,37 +2454,73 @@
   "></video>
 </div>
 
+  <!-- Background Music -->
+<audio id="bg-music" src="bg-song.mp3" loop preload="auto"></audio>
+
 <script>
-  (function () {
-    const openBtn = document.getElementById('open-surprise-btn');
-    const closeBtn = document.getElementById('close-surprise-btn');
-    const modal = document.getElementById('surprise-modal');
-    const video = document.getElementById('surprise-video');
+  const bgMusic = document.getElementById('bg-music');
+  const sorryPlaylist = ['sorry1.m4a', 'sorry2.m4a', 'sorry3.m4a', 'sorry1.m4a'];
+  let tapCount = 0;
+  let currentSorry = null;
+  let bgStarted = false;
 
-    if (openBtn && modal && video) {
-      openBtn.addEventListener('click', (e) => {
-        e.stopPropagation(); // taaki background audio aur video ek saath na baje
-        if (typeof currentAudio !== 'undefined' && currentAudio) {
-          currentAudio.pause();
-        }
-        modal.style.display = 'flex';
-        video.currentTime = 0;
-        video.play().catch(() => {});
-      });
+  // Background gaana start karne ka function
+  function startBgMusic() {
+    if (bgStarted || !bgMusic) return;
+    bgMusic.volume = 0.45; // halka smooth background volume
+    bgMusic.play().then(() => {
+      bgStarted = true;
+    }).catch(() => {
+      // Browser ne autoplay roka ho toh next tap pe chal jayega
+    });
+  }
+
+  // Page khulte hi chalane ki koshish
+  window.addEventListener('load', startBgMusic);
+
+  function playSorrySound() {
+    const file = sorryPlaylist[Math.min(tapCount, sorryPlaylist.length - 1)];
+
+    if (currentSorry) {
+      currentSorry.pause();
+      currentSorry.currentTime = 0;
     }
 
-    function closeModal() {
-      modal.style.display = 'none';
-      video.pause();
+    // Sorry bolte waqt background gaane ki awaaz kam kar do
+    if (bgMusic && !bgMusic.paused) {
+      bgMusic.volume = 0.12;
     }
 
-    if (closeBtn) closeBtn.addEventListener('click', closeModal);
-    if (modal) {
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) closeModal();
-      });
+    currentSorry = new Audio(file);
+    currentSorry.play().catch(() => {});
+
+    // Sorry sound khatam hote hi gaane ki awaaz wapas normal kar do
+    currentSorry.addEventListener('ended', () => {
+      if (bgMusic && !bgMusic.paused) {
+        bgMusic.volume = 0.45;
+      }
+    });
+
+    tapCount++;
+  }
+
+  // Kisi bhi button ya card pe tap karne pe
+  document.addEventListener('click', (e) => {
+    // Surprise video button pe tap ho toh sirf video chale, gaana aur sorry ruk jayein
+    if (e.target.closest('#open-surprise-btn')) {
+      if (bgMusic) bgMusic.pause();
+      if (currentSorry) currentSorry.pause();
+      return;
     }
-  })();
+
+    // Pehle tap pe background gaana confirm start karo
+    startBgMusic();
+
+    // Sirf interactive cards/buttons pe sorry sound baje
+    const interactive = e.target.closest('button, a, .card, .orbit-card, .flip-card, [role="button"]');
+    if (interactive) {
+      playSorrySound();
+    }
+  });
 </script>
-
 </html>
